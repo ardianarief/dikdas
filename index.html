@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="id">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magister Dikdas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f9ff;
+      color: #1e293b;
+    }
+    
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 16px 24px;
+      border-radius: 8px;
+      color: white;
+      font-weight: 500;
+      z-index: 1000;
+      animation: slideIn 0.3s ease-out;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .toast.success { background-color: #10b981; }
+    .toast.error { background-color: #ef4444; }
+    .toast.info { background-color: #3b82f6; }
+    
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    
+    .loading-spinner {
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-top: 3px solid white;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .badge {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    
+    .badge-pending {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+    
+    .badge-approved {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+    
+    .badge-rejected {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+    
+    .role-badge {
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .role-admin {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: white;
+    }
+    
+    .role-dosen {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+    }
+    
+    .role-kaprodi {
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      color: white;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 20px;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 700px;
+      width: 100%;
+      max-height: 90%;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .code-block {
+      background-color: #1e293b;
+      color: #e2e8f0;
+      padding: 16px;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      margin: 12px 0;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .step-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background-color: #3b82f6;
+      color: white;
+      font-weight: bold;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    .reply-section {
+      background: linear-gradient(135deg, #dbeafe, #e0f2fe);
+      border-left: 4px solid #3b82f6;
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 16px;
+    }
+
+    .config-section {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border-left: 4px solid #f59e0b;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .config-input {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #d1d5db;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+    }
+
+    .sync-status {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      border-radius: 8px;
+      background-color: #10b981;
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 999;
+      display: none;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+ </head>
+ <body>
+  <div id="app"><!-- Sync Status Indicator -->
+   <div id="sync-status" class="sync-status">
+    ✅ Tersinkron ke Google Sheets &amp; Drive
+   </div><!-- Login Screen -->
+   <div id="login-screen" class="min-h-screen flex items-center justify-center px-6">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8">
+     <div class="text-center mb-8">
+      <div class="text-6xl mb-4">
+       🎓
+      </div>
+      <h1 class="text-3xl font-bold mb-2 text-gray-800">Sistem Unggah Soal</h1>
+      <p class="text-gray-600">Silakan login untuk melanjutkan</p>
+      <p class="text-xs text-blue-600 mt-2">💾 Standalone Version (localStorage + Google Cloud)</p>
+     </div>
+     <form id="login-form" class="space-y-6">
+      <div><label for="username" class="block text-sm font-semibold mb-2 text-gray-700">Username</label> <input type="text" id="username" required class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors" placeholder="Masukkan username">
+      </div>
+      <div><label for="password" class="block text-sm font-semibold mb-2 text-gray-700">Password</label> <input type="password" id="password" required class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors" placeholder="Masukkan password">
+      </div><button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-bold text-lg transition-all shadow-lg hover:shadow-xl"> 🔐 Login </button>
+     </form>
+     <div class="mt-8 p-4 bg-gray-50 rounded-lg border-2 border-gray-200">
+      <p class="text-xs font-bold mb-3 text-gray-600">📋 Akun Demo:</p>
+      <div class="space-y-2 text-xs text-gray-700">
+       <div class="flex justify-between"><span class="font-semibold">Admin:</span> <span class="font-mono">admin / admin123</span>
+       </div>
+       <div class="flex justify-between"><span class="font-semibold">Dosen:</span> <span class="font-mono">dosen / dosen123</span>
+       </div>
+       <div class="flex justify-between"><span class="font-semibold">Kaprodi:</span> <span class="font-mono">kaprodi / kaprodi123</span>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div><!-- Main App Screen -->
+   <div id="main-screen" class="min-h-screen hidden"><!-- Header -->
+    <header class="bg-white shadow-md">
+     <div class="max-w-7xl mx-auto px-6 py-6">
+      <div class="flex justify-between items-center">
+       <div>
+        <h1 class="text-3xl font-bold mb-2 text-gray-800">Sistem Unggah Soal Dosen</h1>
+        <p class="text-lg text-gray-600">Portal upload soal untuk koordinasi dosen-kaprodi</p>
+        <p class="text-xs text-green-600 mt-1">✅ Connected: Google Sheets &amp; Drive</p>
+       </div>
+       <div class="text-right">
+        <div class="mb-2"><span id="user-role-badge" class="role-badge"></span>
+        </div>
+        <p class="font-semibold mb-2 text-gray-700">👤 <span id="user-name"></span></p><button id="logout-btn" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:shadow-md"> 🚪 Logout </button>
+       </div>
+      </div>
+     </div>
+    </header><!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-6 py-8"><!-- Tab Navigation -->
+     <div class="flex gap-4 mb-6 border-b-2 border-gray-200"><button id="tab-upload" class="px-6 py-3 font-semibold border-b-4 border-blue-600 text-blue-600 transition-all hidden"> 📤 Upload Soal </button> <button id="tab-manage" class="px-6 py-3 font-semibold transition-all text-gray-500 hover:text-gray-700 hidden"> 📋 Kelola Soal </button> <button id="tab-approval" class="px-6 py-3 font-semibold transition-all text-gray-500 hover:text-gray-700 hidden"> ✅ Persetujuan </button> <button id="tab-admin" class="px-6 py-3 font-semibold transition-all text-gray-500 hover:text-gray-700 hidden"> ⚙️ Admin Panel </button>
+     </div><!-- Upload Form Section (Dosen Only) -->
+     <section id="upload-section" class="bg-white rounded-lg shadow-lg p-8 hidden">
+      <h2 class="text-2xl font-bold mb-6 text-gray-800">Form Upload Soal Ujian</h2>
+      <form id="upload-form" class="space-y-6">
+       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div><label for="nama-dosen" class="block text-sm font-semibold mb-2 text-gray-700">Nama Dosen</label> <input type="text" id="nama-dosen" required class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors" placeholder="Masukkan nama Anda">
+        </div>
+        <div><label for="mata-kuliah" class="block text-sm font-semibold mb-2 text-gray-700">Mata Kuliah</label> <input type="text" id="mata-kuliah" required class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors" placeholder="Contoh: Algoritma Pemrograman">
+        </div>
+        <div><label for="jenis-soal" class="block text-sm font-semibold mb-2 text-gray-700">Jenis Soal</label> <select id="jenis-soal" required class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors"> <option value="">Pilih jenis soal</option> <option value="UTS">UTS (Ujian Tengah Semester)</option> <option value="UAS">UAS (Ujian Akhir Semester)</option> <option value="Quiz">Quiz</option> <option value="Tugas">Tugas</option> </select>
+        </div>
+        <div><label for="jumlah-soal" class="block text-sm font-semibold mb-2 text-gray-700">Jumlah Soal</label> <input type="number" id="jumlah-soal" required min="1" class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors" placeholder="Contoh: 20">
+        </div>
+        <div><label for="tanggal-ujian" class="block text-sm font-semibold mb-2 text-gray-700">Tanggal Ujian</label> <input type="date" id="tanggal-ujian" required class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
+        </div>
+       </div>
+       <div><label for="file-soal" class="block text-sm font-semibold mb-2 text-gray-700">Upload File Soal (PDF atau DOC) *</label> <input type="file" id="file-soal" required accept=".pdf,.doc,.docx" class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-semibold file:cursor-pointer hover:file:bg-blue-100">
+        <p class="text-xs text-gray-500 mt-2">📄 Format: PDF, DOC, DOCX | Maksimal: 10MB | Auto-sync ke Google Drive</p>
+        <div id="file-info" class="mt-3 p-3 bg-blue-50 rounded-lg hidden">
+         <p class="text-sm font-semibold text-blue-800">📎 File terpilih:</p>
+         <p class="text-sm text-blue-700" id="file-name-display"></p>
+        </div>
+       </div>
+       <div><label for="keterangan" class="block text-sm font-semibold mb-2 text-gray-700">Keterangan</label> <textarea id="keterangan" rows="4" class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors" placeholder="Catatan tambahan (opsional)"></textarea>
+       </div><button type="submit" id="submit-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-bold text-lg transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"> <span>📤 Upload Soal</span> </button>
+      </form>
+     </section><!-- Management Section (Dosen - Own Data) -->
+     <section id="manage-section" class="bg-white rounded-lg shadow-lg p-8 hidden">
+      <div class="flex justify-between items-center mb-6">
+       <h2 class="text-2xl font-bold text-gray-800">Soal yang Saya Upload</h2>
+       <div class="text-sm font-semibold px-4 py-2 bg-blue-100 text-blue-800 rounded-lg">
+        Total: <span id="my-total-count">0</span> soal
+       </div>
+      </div>
+      <div id="my-soal-list" class="space-y-4"><!-- List will be populated here -->
+      </div>
+      <div id="my-empty-state" class="text-center py-16">
+       <div class="text-6xl mb-4">
+        📚
+       </div>
+       <p class="text-xl font-semibold mb-2 text-gray-700">Belum ada soal yang Anda upload</p>
+       <p class="text-gray-500">Klik tab "Upload Soal" untuk menambahkan data</p>
+      </div>
+     </section><!-- Approval Section (Kaprodi Only) -->
+     <section id="approval-section" class="bg-white rounded-lg shadow-lg p-8 hidden">
+      <div class="flex justify-between items-center mb-6">
+       <h2 class="text-2xl font-bold text-gray-800">Persetujuan Soal</h2>
+       <div class="flex gap-3">
+        <div class="text-sm font-semibold px-4 py-2 bg-yellow-100 text-yellow-800 rounded-lg">
+         Pending: <span id="pending-count">0</span>
+        </div>
+        <div class="text-sm font-semibold px-4 py-2 bg-green-100 text-green-800 rounded-lg">
+         Disetujui: <span id="approved-count">0</span>
+        </div>
+       </div>
+      </div>
+      <div id="approval-list" class="space-y-4"><!-- List will be populated here -->
+      </div>
+      <div id="approval-empty-state" class="text-center py-16 hidden">
+       <div class="text-6xl mb-4">
+        ✅
+       </div>
+       <p class="text-xl font-semibold mb-2 text-gray-700">Semua soal telah diproses</p>
+       <p class="text-gray-500">Tidak ada soal yang menunggu persetujuan</p>
+      </div>
+     </section><!-- Admin Panel (Admin Only) -->
+     <section id="admin-section" class="bg-white rounded-lg shadow-lg p-8 hidden"><!-- Google Apps Script Configuration -->
+      <div class="config-section mb-6">
+       <h3 class="text-lg font-bold mb-3 text-amber-900 flex items-center gap-2">⚙️ Konfigurasi Google Apps Script <span class="text-xs bg-green-600 text-white px-3 py-1 rounded-full">✅ SUDAH TERHUBUNG</span></h3>
+       <div class="space-y-3">
+        <div><label class="block text-sm font-semibold mb-1 text-amber-900">Google Apps Script URL:</label> <input type="text" id="google-script-url" class="config-input" placeholder="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec" value="https://script.google.com/macros/s/AKfycbzVGjyagJV47l9TCW9GDAu83NHN54ud_Hb-d_4N3yGSVU-utz7GeBhh8seqJoc8dTs/exec" readonly>
+         <p class="text-xs text-green-700 mt-1">✅ Sudah terhubung dengan Apps Script Anda</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+         <div><label class="block text-sm font-semibold mb-1 text-amber-900">Google Sheet ID:</label> <input type="text" id="sheet-id" class="config-input" placeholder="Sheet ID dari URL Google Sheets" value="1nWkoA31-ZOdxrVO8DSPP9gf9mbNpCxCa6aJLd7QyXcw" readonly>
+         </div>
+         <div><label class="block text-sm font-semibold mb-1 text-amber-900">Google Drive Folder ID:</label> <input type="text" id="folder-id" class="config-input" placeholder="Folder ID untuk menyimpan file" value="1UwyYieU1avYM1z4ipYoAQDL__tNtkydE" readonly>
+         </div>
+        </div>
+        <div class="flex gap-3 items-center">
+         <p class="text-sm text-green-700 font-semibold">✅ Sistem sudah terhubung ke Google Cloud!</p><a href="https://docs.google.com/spreadsheets/d/1nWkoA31-ZOdxrVO8DSPP9gf9mbNpCxCa6aJLd7QyXcw/edit" target="_blank" rel="noopener noreferrer" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all"> 📊 Buka Sheet </a> <a href="https://drive.google.com/drive/folders/1UwyYieU1avYM1z4ipYoAQDL__tNtkydE" target="_blank" rel="noopener noreferrer" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all"> 📁 Buka Drive </a>
+        </div>
+       </div>
+      </div>
+      <div class="flex justify-between items-center mb-6">
+       <h2 class="text-2xl font-bold text-gray-800">Admin Panel - Semua Data Soal</h2>
+       <div class="flex gap-3 items-center"><button onclick="exportToCSV()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:shadow-md"> 📊 Export ke CSV </button> <button onclick="clearAllData()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:shadow-md"> 🗑️ Hapus Semua Data </button>
+        <div class="text-sm font-semibold px-4 py-2 bg-gray-100 rounded-lg">
+         Total: <span id="admin-total-count">0</span> soal
+        </div>
+       </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+       <div class="bg-yellow-100 p-6 rounded-lg text-center">
+        <div class="text-3xl font-bold text-yellow-800" id="admin-pending">
+         0
+        </div>
+        <div class="text-sm font-semibold text-yellow-700">
+         Menunggu
+        </div>
+       </div>
+       <div class="bg-green-100 p-6 rounded-lg text-center">
+        <div class="text-3xl font-bold text-green-800" id="admin-approved">
+         0
+        </div>
+        <div class="text-sm font-semibold text-green-700">
+         Disetujui
+        </div>
+       </div>
+       <div class="bg-red-100 p-6 rounded-lg text-center">
+        <div class="text-3xl font-bold text-red-800" id="admin-rejected">
+         0
+        </div>
+        <div class="text-sm font-semibold text-red-700">
+         Ditolak
+        </div>
+       </div>
+      </div>
+      <div id="admin-list" class="space-y-4"><!-- List will be populated here -->
+      </div>
+      <div id="admin-empty-state" class="text-center py-16">
+       <div class="text-6xl mb-4">
+        📊
+       </div>
+       <p class="text-xl font-semibold mb-2 text-gray-700">Belum ada data soal</p>
+       <p class="text-gray-500">Data akan muncul setelah dosen mengupload soal</p>
+      </div>
+     </section>
+    </main>
+   </div><!-- Reply Modal (Admin) -->
+   <div id="reply-modal" class="modal-overlay hidden" onclick="closeReplyModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+     <div class="flex justify-between items-start mb-6">
+      <div>
+       <h2 class="text-2xl font-bold mb-2 text-gray-800">💬 Kirim File Balasan</h2>
+       <p class="text-sm text-gray-600">Upload file yang sudah disetujui untuk dikirim ke dosen</p>
+      </div><button onclick="closeReplyModal()" class="text-3xl text-gray-400 hover:text-gray-600 transition-opacity">×</button>
+     </div>
+     <form id="reply-form" class="space-y-6">
+      <div><label class="block text-sm font-semibold mb-2 text-gray-700">Kepada Dosen:</label>
+       <p id="reply-dosen-name" class="text-lg font-bold px-4 py-3 bg-blue-50 rounded-lg text-blue-800"></p>
+      </div>
+      <div><label class="block text-sm font-semibold mb-2 text-gray-700">Mata Kuliah:</label>
+       <p id="reply-mata-kuliah" class="text-lg font-bold px-4 py-3 bg-blue-50 rounded-lg text-blue-800"></p>
+      </div>
+      <div><label for="reply-file" class="block text-sm font-semibold mb-2 text-gray-700">Upload File Balasan *</label> <input type="file" id="reply-file" required accept=".pdf,.doc,.docx" class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-semibold file:cursor-pointer hover:file:bg-blue-100">
+       <p class="text-xs text-gray-500 mt-2">📄 Format: PDF, DOC, DOCX | Maksimal: 10MB</p>
+       <div id="reply-file-info" class="mt-3 p-3 bg-blue-50 rounded-lg hidden">
+        <p class="text-sm font-semibold text-blue-800">📎 File terpilih:</p>
+        <p class="text-sm text-blue-700" id="reply-file-display"></p>
+       </div>
+      </div>
+      <div><label for="reply-message" class="block text-sm font-semibold mb-2 text-gray-700">Pesan untuk Dosen (Opsional)</label> <textarea id="reply-message" rows="4" class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:border-blue-500 transition-colors" placeholder="Tambahkan catatan atau instruksi untuk dosen..."></textarea>
+      </div>
+      <div class="flex gap-3"><button type="button" onclick="closeReplyModal()" class="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-bold transition-all"> Batal </button> <button type="submit" id="reply-submit-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-bold transition-all"> 📤 Kirim File Balasan </button>
+      </div>
+     </form>
+    </div>
+   </div>
+  </div>
+  <script>
+    // User accounts
+    const USERS = {
+      'admin': { password: 'admin123', role: 'admin', name: 'Administrator', icon: '👨‍💼' },
+      'dosen': { password: 'dosen123', role: 'dosen', name: 'Dosen', icon: '👨‍🏫' },
+      'kaprodi': { password: 'kaprodi123', role: 'kaprodi', name: 'Prof. Budi Kaprodi', icon: '👨‍💼' }
+    };
+
+    let currentUser = null;
+    let allSoalData = [];
+    let currentReplyingSoal = null;
+
+    // Google Config - PRE-CONFIGURED
+    let googleConfig = {
+      scriptUrl: 'https://script.google.com/macros/s/AKfycbzVGjyagJV47l9TCW9GDAu83NHN54ud_Hb-d_4N3yGSVU-utz7GeBhh8seqJoc8dTs/exec',
+      sheetId: '1nWkoA31-ZOdxrVO8DSPP9gf9mbNpCxCa6aJLd7QyXcw',
+      folderId: '1UwyYieU1avYM1z4ipYoAQDL__tNtkydE'
+    };
+
+    // Save config on first load
+    function initGoogleConfig() {
+      localStorage.setItem('google_config', JSON.stringify(googleConfig));
+    }
+
+    // Load data from localStorage
+    function loadData() {
+      const saved = localStorage.getItem('soal_data');
+      if (saved) {
+        allSoalData = JSON.parse(saved);
+      }
+      updateAllViews();
+    }
+
+    // Save data to localStorage
+    function saveData() {
+      localStorage.setItem('soal_data', JSON.stringify(allSoalData));
+      updateAllViews();
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    function showSyncStatus() {
+      const status = document.getElementById('sync-status');
+      status.style.display = 'block';
+      setTimeout(() => {
+        status.style.display = 'none';
+      }, 3000);
+    }
+
+    // Sync to Google Sheets
+    async function syncToGoogleSheets(data, fileObject = null, replyFileObject = null) {
+      if (!googleConfig.scriptUrl) {
+        console.log('Google Script URL belum dikonfigurasi');
+        return { success: false, error: 'Config not set' };
+      }
+
+      try {
+        let fileData = null;
+        let replyFileData = null;
+
+        if (fileObject) {
+          const reader = new FileReader();
+          const base64Promise = new Promise((resolve, reject) => {
+            reader.onload = () => {
+              try {
+                const base64String = reader.result.split(',')[1];
+                resolve({
+                  name: fileObject.name,
+                  mimeType: fileObject.type,
+                  content: base64String
+                });
+              } catch (e) {
+                reject(e);
+              }
+            };
+            reader.onerror = reject;
+          });
+          reader.readAsDataURL(fileObject);
+          fileData = await base64Promise;
+        }
+
+        if (replyFileObject) {
+          const reader = new FileReader();
+          const base64Promise = new Promise((resolve, reject) => {
+            reader.onload = () => {
+              try {
+                const base64String = reader.result.split(',')[1];
+                resolve({
+                  name: replyFileObject.name,
+                  mimeType: replyFileObject.type,
+                  content: base64String
+                });
+              } catch (e) {
+                reject(e);
+              }
+            };
+            reader.onerror = reject;
+          });
+          reader.readAsDataURL(replyFileObject);
+          replyFileData = await base64Promise;
+        }
+
+        const payload = {
+          ...data,
+          file_data: fileData,
+          reply_file_data: replyFileData
+        };
+
+        console.log('Mengirim data ke Google Sheets:', {
+          id: data.id,
+          mata_kuliah: data.mata_kuliah,
+          has_file: !!fileData,
+          has_reply_file: !!replyFileData
+        });
+
+        const response = await fetch(googleConfig.scriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload)
+        });
+
+        console.log('✅ Data berhasil dikirim ke Google Sheets & Drive!');
+        showSyncStatus();
+        return { success: true };
+        
+      } catch (error) {
+        console.error('Google Sheets sync error:', error);
+        return { success: false, error: error.message };
+      }
+    }
+
+    function exportToCSV() {
+      if (allSoalData.length === 0) {
+        showToast('Tidak ada data untuk diexport', 'error');
+        return;
+      }
+
+      const headers = [
+        'ID', 'Nama Dosen', 'Mata Kuliah', 'Jenis Soal', 'Jumlah Soal',
+        'Tanggal Ujian', 'Keterangan', 'Status', 'Tanggal Upload', 'Diupload Oleh',
+        'Nama File', 'Ukuran File', 'File Balasan', 'Pesan Balasan',
+        'Tanggal Balasan', 'Dibalas Oleh'
+      ];
+
+      let csvContent = headers.join(',') + '\n';
+
+      allSoalData.forEach(soal => {
+        const row = [
+          soal.id || '',
+          `"${soal.nama_dosen || ''}"`,
+          `"${soal.mata_kuliah || ''}"`,
+          soal.jenis_soal || '',
+          soal.jumlah_soal || '',
+          soal.tanggal_ujian || '',
+          `"${(soal.keterangan || '').replace(/"/g, '""')}"`,
+          soal.status || '',
+          soal.tanggal_upload || '',
+          soal.uploaded_by || '',
+          `"${soal.file_name || ''}"`,
+          soal.file_size || '',
+          `"${soal.reply_file_name || ''}"`,
+          `"${(soal.reply_message || '').replace(/"/g, '""')}"`,
+          soal.reply_date || '',
+          soal.replied_by || ''
+        ];
+        csvContent += row.join(',') + '\n';
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Data_Soal_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      showToast(`${allSoalData.length} data berhasil diexport ke CSV! 📊`, 'success');
+    }
+
+    function clearAllData() {
+      if (allSoalData.length === 0) {
+        showToast('Tidak ada data untuk dihapus', 'info');
+        return;
+      }
+
+      const confirmed = confirm(`⚠️ PERHATIAN!\n\nAnda akan menghapus SEMUA ${allSoalData.length} data soal dari localStorage.\n\nData di Google Sheets (jika sudah tersinkron) TIDAK akan terhapus.\n\nLanjutkan?`);
+      
+      if (confirmed) {
+        allSoalData = [];
+        saveData();
+        showToast('Semua data berhasil dihapus dari localStorage! 🗑️', 'success');
+      }
+    }
+
+    window.exportToCSV = exportToCSV;
+    window.clearAllData = clearAllData;
+
+    function updateAllViews() {
+      if (!currentUser) return;
+      
+      if (currentUser.role === 'dosen') {
+        updateMyDataList();
+      } else if (currentUser.role === 'kaprodi') {
+        updateApprovalList();
+      } else if (currentUser.role === 'admin') {
+        updateAdminList();
+      }
+    }
+
+    function updateMyDataList() {
+      const listContainer = document.getElementById('my-soal-list');
+      const emptyState = document.getElementById('my-empty-state');
+      
+      const myData = allSoalData.filter(soal => soal.uploaded_by === currentUser.username);
+      
+      document.getElementById('my-total-count').textContent = myData.length;
+      
+      if (myData.length === 0) {
+        listContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      const sortedData = [...myData].sort((a, b) => {
+        return new Date(b.tanggal_upload) - new Date(a.tanggal_upload);
+      });
+      
+      listContainer.innerHTML = sortedData.map(soal => {
+        const uploadDate = new Date(soal.tanggal_upload);
+        const ujianDate = new Date(soal.tanggal_ujian);
+        
+        return `
+          <div class="border-2 border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow bg-white">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="text-xl font-bold mb-1 text-gray-800">${soal.mata_kuliah}</h3>
+                <p class="font-semibold text-gray-600">${soal.nama_dosen}</p>
+              </div>
+              <span class="badge badge-${soal.status}">${soal.status === 'pending' ? '⏳ Menunggu' : soal.status === 'approved' ? '✅ Disetujui' : '❌ Ditolak'}</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-4 text-sm text-gray-700">
+              <div>
+                <span class="opacity-70">Jenis:</span> <strong>${soal.jenis_soal}</strong>
+              </div>
+              <div>
+                <span class="opacity-70">Jumlah:</span> <strong>${soal.jumlah_soal} soal</strong>
+              </div>
+              <div>
+                <span class="opacity-70">Tanggal Ujian:</span> <strong>${ujianDate.toLocaleDateString('id-ID')}</strong>
+              </div>
+              <div>
+                <span class="opacity-70">Upload:</span> <strong>${uploadDate.toLocaleDateString('id-ID')}</strong>
+              </div>
+            </div>
+            
+            ${soal.file_name ? `
+              <div class="mb-4 p-3 bg-blue-50 rounded-lg">
+                <div class="flex justify-between items-center">
+                  <div>
+                    <p class="text-sm font-semibold mb-1 text-blue-800">📎 File Soal:</p>
+                    <p class="text-sm text-blue-700"><strong>${soal.file_name}</strong> (${soal.file_size})</p>
+                  </div>
+                  <button onclick="downloadFile('${soal.id}', 'soal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:shadow-md">
+                    💾 Download
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+            
+            ${soal.keterangan ? `<p class="text-sm text-gray-600 mb-4 italic">"${soal.keterangan}"</p>` : ''}
+            
+            ${soal.reply_file_name ? `
+              <div class="reply-section">
+                <p class="text-sm font-bold mb-3 flex items-center gap-2 text-blue-900">
+                  <span>💬 Balasan dari Admin</span>
+                  ${soal.replied_by ? `<span class="text-xs opacity-70">(${soal.replied_by})</span>` : ''}
+                </p>
+                <div class="p-3 bg-white rounded-lg mb-2">
+                  <div class="flex justify-between items-center">
+                    <div>
+                      <p class="text-sm font-semibold mb-1 text-gray-700">📎 File Balasan:</p>
+                      <p class="text-sm text-gray-600"><strong>${soal.reply_file_name}</strong> (${soal.reply_file_size})</p>
+                    </div>
+                    <button onclick="downloadFile('${soal.id}', 'reply')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:shadow-md">
+                      💾 Download
+                    </button>
+                  </div>
+                </div>
+                ${soal.reply_message ? `
+                  <div class="p-3 bg-white rounded-lg">
+                    <p class="text-sm font-semibold mb-1 text-gray-700">💬 Pesan:</p>
+                    <p class="text-sm text-gray-600 italic">"${soal.reply_message}"</p>
+                  </div>
+                ` : ''}
+                ${soal.reply_date ? `
+                  <p class="text-xs text-gray-600 mt-2">📅 Dikirim: ${new Date(soal.reply_date).toLocaleString('id-ID')}</p>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateApprovalList() {
+      const listContainer = document.getElementById('approval-list');
+      const emptyState = document.getElementById('approval-empty-state');
+      
+      const pendingData = allSoalData.filter(soal => soal.status === 'pending');
+      const approvedData = allSoalData.filter(soal => soal.status === 'approved');
+      
+      document.getElementById('pending-count').textContent = pendingData.length;
+      document.getElementById('approved-count').textContent = approvedData.length;
+      
+      if (allSoalData.length === 0) {
+        listContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      const sortedData = [...allSoalData].sort((a, b) => {
+        if (a.status === 'pending' && b.status !== 'pending') return -1;
+        if (a.status !== 'pending' && b.status === 'pending') return 1;
+        return new Date(b.tanggal_upload) - new Date(a.tanggal_upload);
+      });
+      
+      listContainer.innerHTML = sortedData.map(soal => {
+        const uploadDate = new Date(soal.tanggal_upload);
+        const ujianDate = new Date(soal.tanggal_ujian);
+        
+        return `
+          <div class="border-2 ${soal.status === 'pending' ? 'border-yellow-400 bg-yellow-50' : 'border-gray-200 bg-white'} rounded-lg p-6 hover:shadow-lg transition-shadow">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="text-xl font-bold mb-1 text-gray-800">${soal.mata_kuliah}</h3>
+                <p class="font-semibold text-gray-600">👨‍🏫 ${soal.nama_dosen}</p>
+              </div>
+              <span class="badge badge-${soal.status}">${soal.status === 'pending' ? '⏳ Menunggu' : soal.status === 'approved' ? '✅ Disetujui' : '❌ Ditolak'}</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-4 text-sm text-gray-700">
+              <div>
+                <span class="opacity-70">Jenis:</span> <strong>${soal.jenis_soal}</strong>
+              </div>
+              <div>
+                <span class="opacity-70">Jumlah:</span> <strong>${soal.jumlah_soal} soal</strong>
+              </div>
+              <div>
+                <span class="opacity-70">Tanggal Ujian:</span> <strong>${ujianDate.toLocaleDateString('id-ID')}</strong>
+              </div>
+              <div>
+                <span class="opacity-70">Upload:</span> <strong>${uploadDate.toLocaleDateString('id-ID')}</strong>
+              </div>
+            </div>
+            
+            ${soal.file_name ? `
+              <div class="mb-4 p-3 bg-blue-50 rounded-lg">
+                <div class="flex justify-between items-center">
+                  <div>
+                    <p class="text-sm font-semibold mb-1 text-blue-800">📎 File Soal:</p>
+                    <p class="text-sm text-blue-700"><strong>${soal.file_name}</strong> (${soal.file_size})</p>
+                  </div>
+                  <button onclick="downloadFile('${soal.id}', 'soal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:shadow-md">
+                    💾 Download
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+            
+            ${soal.keterangan ? `<p class="text-sm text-gray-600 mb-4 italic">"${soal.keterangan}"</p>` : ''}
+            
+            <div class="flex gap-3">
+              ${soal.status === 'pending' ? `
+                <button onclick="updateStatus('${soal.id}', 'approved')" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-3 px-4 rounded-lg font-semibold transition-all hover:shadow-md">
+                  ✅ Setujui Soal
+                </button>
+                <button onclick="updateStatus('${soal.id}', 'rejected')" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-3 px-4 rounded-lg font-semibold transition-all hover:shadow-md">
+                  ❌ Tolak Soal
+                </button>
+              ` : `
+                <div class="flex-1 text-center py-3 px-4 rounded-lg font-semibold ${soal.status === 'approved' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                  ${soal.status === 'approved' ? '✅ Sudah Disetujui' : '❌ Sudah Ditolak'}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateAdminList() {
+      const listContainer = document.getElementById('admin-list');
+      const emptyState = document.getElementById('admin-empty-state');
+      
+      const pendingCount = allSoalData.filter(s => s.status === 'pending').length;
+      const approvedCount = allSoalData.filter(s => s.status === 'approved').length;
+      const rejectedCount = allSoalData.filter(s => s.status === 'rejected').length;
+      
+      document.getElementById('admin-total-count').textContent = allSoalData.length;
+      document.getElementById('admin-pending').textContent = pendingCount;
+      document.getElementById('admin-approved').textContent = approvedCount;
+      document.getElementById('admin-rejected').textContent = rejectedCount;
+      
+      if (allSoalData.length === 0) {
+        listContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      const sortedData = [...allSoalData].sort((a, b) => {
+        return new Date(b.tanggal_upload) - new Date(a.tanggal_upload);
+      });
+      
+      listContainer.innerHTML = sortedData.map(soal => {
+        const uploadDate = new Date(soal.tanggal_upload);
+        const ujianDate = new Date(soal.tanggal_ujian);
+        
+        return `
+          <div class="border-2 border-gray-200 bg-white rounded-lg p-6 hover:shadow-lg transition-shadow">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="text-xl font-bold mb-1 text-gray-800">${soal.mata_kuliah}</h3>
+                <p class="font-semibold text-gray-600">👨‍🏫 ${soal.nama_dosen}</p>
+                <p class="text-sm text-gray-500">Diupload oleh: <strong>${soal.uploaded_by}</strong></p>
+              </div>
+              <span class="badge badge-${soal.status}">${soal.status === 'pending' ? '⏳ Menunggu' : soal.status === 'approved' ? '✅ Disetujui' : '❌ Ditolak'}</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-4 text-sm text-gray-700">
+              <div>
+                <span class="opacity-70">Jenis:</span> <strong>${soal.jenis_soal}</strong>
+              </div>
+              <div>
+                <span class="opacity-70">Jumlah:</span> <strong>${soal.jumlah_soal} soal</strong>
+              </div>
+              <div>
+                <span class="opacity-70">Tanggal Ujian:</span> <strong>${ujianDate.toLocaleDateString('id-ID')}</strong>
+              </div>
+              <div>
+                <span class="opacity-70">Upload:</span> <strong>${uploadDate.toLocaleDateString('id-ID')}</strong>
+              </div>
+            </div>
+            
+            ${soal.file_name ? `
+              <div class="mb-4 p-3 bg-blue-50 rounded-lg">
+                <div class="flex justify-between items-center">
+                  <div>
+                    <p class="text-sm font-semibold mb-1 text-blue-800">📎 File Soal:</p>
+                    <p class="text-sm text-blue-700"><strong>${soal.file_name}</strong> (${soal.file_size})</p>
+                  </div>
+                  <button onclick="downloadFile('${soal.id}', 'soal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:shadow-md">
+                    💾 Download
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+            
+            ${soal.keterangan ? `<p class="text-sm text-gray-600 mb-4 italic">"${soal.keterangan}"</p>` : ''}
+            
+            ${soal.reply_file_name ? `
+              <div class="reply-section mb-4">
+                <p class="text-sm font-bold mb-3 flex items-center gap-2 text-blue-900">
+                  <span>💬 File Balasan Terkirim</span>
+                  ${soal.replied_by ? `<span class="text-xs opacity-70">(${soal.replied_by})</span>` : ''}
+                </p>
+                <div class="p-3 bg-white rounded-lg mb-2">
+                  <div class="flex justify-between items-center">
+                    <div>
+                      <p class="text-sm font-semibold mb-1 text-gray-700">📎 File:</p>
+                      <p class="text-sm text-gray-600"><strong>${soal.reply_file_name}</strong> (${soal.reply_file_size})</p>
+                    </div>
+                    <button onclick="downloadFile('${soal.id}', 'reply')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:shadow-md">
+                      💾 Download
+                    </button>
+                  </div>
+                </div>
+                ${soal.reply_message ? `
+                  <div class="p-3 bg-white rounded-lg">
+                    <p class="text-sm font-semibold mb-1 text-gray-700">💬 Pesan:</p>
+                    <p class="text-sm text-gray-600 italic">"${soal.reply_message}"</p>
+                  </div>
+                ` : ''}
+                ${soal.reply_date ? `
+                  <p class="text-xs text-gray-600 mt-2">📅 ${new Date(soal.reply_date).toLocaleString('id-ID')}</p>
+                ` : ''}
+              </div>
+            ` : ''}
+            
+            <div class="flex gap-3">
+              ${soal.status === 'approved' && !soal.reply_file_name ? `
+                <button onclick="showReplyModal('${soal.id}')" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg font-semibold transition-all hover:shadow-md">
+                  💬 Kirim File Balasan
+                </button>
+              ` : ''}
+              ${soal.status === 'pending' ? `
+                <button onclick="updateStatus('${soal.id}', 'approved')" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg font-semibold transition-all hover:shadow-md">
+                  ✅ Setujui
+                </button>
+                <button onclick="updateStatus('${soal.id}', 'rejected')" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg font-semibold transition-all hover:shadow-md">
+                  ❌ Tolak
+                </button>
+              ` : ''}
+              <button onclick="deleteSoal('${soal.id}')" class="bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg font-semibold transition-all hover:shadow-md">
+                🗑 Hapus
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showReplyModal(soalId) {
+      const soal = allSoalData.find(s => s.id === soalId);
+      if (!soal) return;
+      
+      currentReplyingSoal = soal;
+      
+      document.getElementById('reply-dosen-name').textContent = soal.nama_dosen;
+      document.getElementById('reply-mata-kuliah').textContent = soal.mata_kuliah;
+      document.getElementById('reply-file').value = '';
+      document.getElementById('reply-message').value = '';
+      document.getElementById('reply-file-info').classList.add('hidden');
+      
+      document.getElementById('reply-modal').classList.remove('hidden');
+    }
+
+    function closeReplyModal(event) {
+      if (!event || event.target === event.currentTarget) {
+        document.getElementById('reply-modal').classList.add('hidden');
+        currentReplyingSoal = null;
+      }
+    }
+
+    window.showReplyModal = showReplyModal;
+    window.closeReplyModal = closeReplyModal;
+
+    // Reply file upload handling
+    document.getElementById('reply-file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      const fileInfo = document.getElementById('reply-file-info');
+      const fileDisplay = document.getElementById('reply-file-display');
+      
+      if (file) {
+        const maxSize = 10 * 1024 * 1024;
+        if (file.size > maxSize) {
+          showToast('Ukuran file terlalu besar! Maksimal 10MB', 'error');
+          e.target.value = '';
+          fileInfo.classList.add('hidden');
+          return;
+        }
+        
+        const validTypes = ['.pdf', '.doc', '.docx'];
+        const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+        if (!validTypes.includes(fileExtension)) {
+          showToast('Format file tidak valid! Gunakan PDF, DOC, atau DOCX', 'error');
+          e.target.value = '';
+          fileInfo.classList.add('hidden');
+          return;
+        }
+        
+        const fileSize = (file.size / 1024).toFixed(2);
+        const sizeUnit = fileSize > 1024 ? `${(fileSize / 1024).toFixed(2)} MB` : `${fileSize} KB`;
+        
+        fileDisplay.textContent = `${file.name} (${sizeUnit})`;
+        fileInfo.classList.remove('hidden');
+      } else {
+        fileInfo.classList.add('hidden');
+      }
+    });
+
+    // Reply form submission
+    document.getElementById('reply-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      if (!currentReplyingSoal) return;
+      
+      const submitBtn = document.getElementById('reply-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<div class="loading-spinner"></div> Mengirim...';
+      
+      const fileInput = document.getElementById('reply-file');
+      const file = fileInput.files[0];
+      
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const fileSize = (file.size / 1024).toFixed(2);
+        const sizeDisplay = fileSize > 1024 ? `${(fileSize / 1024).toFixed(2)} MB` : `${fileSize} KB`;
+        
+        const index = allSoalData.findIndex(s => s.id === currentReplyingSoal.id);
+        if (index !== -1) {
+          allSoalData[index].reply_file_name = file.name;
+          allSoalData[index].reply_file_size = sizeDisplay;
+          allSoalData[index].reply_file_type = file.type;
+          allSoalData[index].reply_file_base64 = event.target.result;
+          allSoalData[index].reply_message = document.getElementById('reply-message').value;
+          allSoalData[index].reply_date = new Date().toISOString();
+          allSoalData[index].replied_by = currentUser.username;
+          
+          saveData();
+          
+          // Sync to Google Sheets with reply file
+          await syncToGoogleSheets(allSoalData[index], null, file);
+          
+          showToast('File balasan berhasil dikirim! 📤', 'success');
+          closeReplyModal();
+        }
+        
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '📤 Kirim File Balasan';
+      };
+      
+      reader.readAsDataURL(file);
+    });
+
+    async function updateStatus(soalId, newStatus) {
+      const index = allSoalData.findIndex(s => s.id === soalId);
+      if (index !== -1) {
+        allSoalData[index].status = newStatus;
+        saveData();
+        
+        // Sync to Google Sheets
+        await syncToGoogleSheets(allSoalData[index]);
+        
+        showToast(`Soal berhasil ${newStatus === 'approved' ? 'disetujui ✅' : 'ditolak ❌'}`, 'success');
+      }
+    }
+
+    function deleteSoal(soalId) {
+      const confirmed = confirm('Apakah Anda yakin ingin menghapus data soal ini?');
+      if (confirmed) {
+        allSoalData = allSoalData.filter(s => s.id !== soalId);
+        saveData();
+        showToast('Soal berhasil dihapus 🗑', 'success');
+      }
+    }
+
+    function downloadFile(soalId, fileType) {
+      const soal = allSoalData.find(s => s.id === soalId);
+      if (!soal) return;
+      
+      let base64Data, fileName, mimeType;
+      
+      if (fileType === 'soal') {
+        base64Data = soal.file_base64;
+        fileName = soal.file_name;
+        mimeType = soal.file_type;
+      } else if (fileType === 'reply') {
+        base64Data = soal.reply_file_base64;
+        fileName = soal.reply_file_name;
+        mimeType = soal.reply_file_type;
+      }
+      
+      if (!base64Data) {
+        showToast('File tidak ditemukan', 'error');
+        return;
+      }
+      
+      // Convert base64 to blob and download
+      const byteCharacters = atob(base64Data.split(',')[1]);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: mimeType });
+      
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      showToast(`File ${fileName} berhasil didownload! 💾`, 'success');
+    }
+
+    window.updateStatus = updateStatus;
+    window.deleteSoal = deleteSoal;
+    window.downloadFile = downloadFile;
+
+    // Login handling
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      const username = document.getElementById('username').value.toLowerCase();
+      const password = document.getElementById('password').value;
+      
+      if (USERS[username] && USERS[username].password === password) {
+        currentUser = {
+          username: username,
+          ...USERS[username]
+        };
+        
+        showToast(`Selamat datang, ${currentUser.name}! 👋`, 'success');
+        
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('main-screen').classList.remove('hidden');
+        
+        initializeUserInterface();
+        
+      } else {
+        showToast('Username atau password salah! ❌', 'error');
+      }
+    });
+
+    // Logout handling
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      currentUser = null;
+      document.getElementById('main-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-form').reset();
+      showToast('Berhasil logout! 👋', 'info');
+    });
+
+    function initializeUserInterface() {
+      document.getElementById('user-name').textContent = currentUser.name;
+      
+      const roleBadge = document.getElementById('user-role-badge');
+      if (currentUser.role === 'admin') {
+        roleBadge.className = 'role-badge role-admin';
+        roleBadge.innerHTML = '👨‍💼 ADMIN';
+      } else if (currentUser.role === 'dosen') {
+        roleBadge.className = 'role-badge role-dosen';
+        roleBadge.innerHTML = '👨‍🏫 DOSEN';
+      } else if (currentUser.role === 'kaprodi') {
+        roleBadge.className = 'role-badge role-kaprodi';
+        roleBadge.innerHTML = '👨‍💼 KAPRODI';
+      }
+      
+      // Show appropriate tabs and sections
+      document.getElementById('tab-upload').classList.add('hidden');
+      document.getElementById('tab-manage').classList.add('hidden');
+      document.getElementById('tab-approval').classList.add('hidden');
+      document.getElementById('tab-admin').classList.add('hidden');
+      
+      if (currentUser.role === 'dosen') {
+        document.getElementById('tab-upload').classList.remove('hidden');
+        document.getElementById('tab-manage').classList.remove('hidden');
+        showSection('upload');
+      } else if (currentUser.role === 'kaprodi') {
+        document.getElementById('tab-approval').classList.remove('hidden');
+        showSection('approval');
+      } else if (currentUser.role === 'admin') {
+        document.getElementById('tab-admin').classList.remove('hidden');
+        showSection('admin');
+      }
+      
+      updateAllViews();
+    }
+
+    function showSection(section) {
+      document.getElementById('upload-section').classList.add('hidden');
+      document.getElementById('manage-section').classList.add('hidden');
+      document.getElementById('approval-section').classList.add('hidden');
+      document.getElementById('admin-section').classList.add('hidden');
+      
+      const tabs = ['tab-upload', 'tab-manage', 'tab-approval', 'tab-admin'];
+      tabs.forEach(tab => {
+        const el = document.getElementById(tab);
+        el.style.borderBottomColor = 'transparent';
+        el.classList.remove('text-blue-600');
+        el.classList.add('text-gray-500');
+      });
+      
+      if (section === 'upload') {
+        document.getElementById('upload-section').classList.remove('hidden');
+        const tab = document.getElementById('tab-upload');
+        tab.style.borderBottomColor = '#3b82f6';
+        tab.classList.remove('text-gray-500');
+        tab.classList.add('text-blue-600');
+      } else if (section === 'manage') {
+        document.getElementById('manage-section').classList.remove('hidden');
+        const tab = document.getElementById('tab-manage');
+        tab.style.borderBottomColor = '#3b82f6';
+        tab.classList.remove('text-gray-500');
+        tab.classList.add('text-blue-600');
+      } else if (section === 'approval') {
+        document.getElementById('approval-section').classList.remove('hidden');
+        const tab = document.getElementById('tab-approval');
+        tab.style.borderBottomColor = '#3b82f6';
+        tab.classList.remove('text-gray-500');
+        tab.classList.add('text-blue-600');
+      } else if (section === 'admin') {
+        document.getElementById('admin-section').classList.remove('hidden');
+        const tab = document.getElementById('tab-admin');
+        tab.style.borderBottomColor = '#3b82f6';
+        tab.classList.remove('text-gray-500');
+        tab.classList.add('text-blue-600');
+      }
+    }
+
+    // Tab switching
+    document.getElementById('tab-upload').addEventListener('click', () => showSection('upload'));
+    document.getElementById('tab-manage').addEventListener('click', () => showSection('manage'));
+    document.getElementById('tab-approval').addEventListener('click', () => showSection('approval'));
+    document.getElementById('tab-admin').addEventListener('click', () => showSection('admin'));
+
+    // File upload handling
+    document.getElementById('file-soal').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      const fileInfo = document.getElementById('file-info');
+      const fileNameDisplay = document.getElementById('file-name-display');
+      
+      if (file) {
+        const maxSize = 10 * 1024 * 1024;
+        if (file.size > maxSize) {
+          showToast('Ukuran file terlalu besar! Maksimal 10MB', 'error');
+          e.target.value = '';
+          fileInfo.classList.add('hidden');
+          return;
+        }
+        
+        const validTypes = ['.pdf', '.doc', '.docx'];
+        const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+        if (!validTypes.includes(fileExtension)) {
+          showToast('Format file tidak valid! Gunakan PDF, DOC, atau DOCX', 'error');
+          e.target.value = '';
+          fileInfo.classList.add('hidden');
+          return;
+        }
+        
+        const fileSize = (file.size / 1024).toFixed(2);
+        const sizeUnit = fileSize > 1024 ? `${(fileSize / 1024).toFixed(2)} MB` : `${fileSize} KB`;
+        
+        fileNameDisplay.textContent = `${file.name} (${sizeUnit})`;
+        fileInfo.classList.remove('hidden');
+      } else {
+        fileInfo.classList.add('hidden');
+      }
+    });
+
+    // Form submission
+    document.getElementById('upload-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<div class="loading-spinner"></div> Mengupload...';
+      
+      const fileInput = document.getElementById('file-soal');
+      const file = fileInput.files[0];
+      
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const fileSize = (file.size / 1024).toFixed(2);
+        const sizeDisplay = fileSize > 1024 ? `${(fileSize / 1024).toFixed(2)} MB` : `${fileSize} KB`;
+        
+        const formData = {
+          id: Date.now().toString(),
+          nama_dosen: document.getElementById('nama-dosen').value,
+          mata_kuliah: document.getElementById('mata-kuliah').value,
+          jenis_soal: document.getElementById('jenis-soal').value,
+          jumlah_soal: parseInt(document.getElementById('jumlah-soal').value),
+          tanggal_ujian: document.getElementById('tanggal-ujian').value,
+          keterangan: document.getElementById('keterangan').value,
+          status: 'pending',
+          tanggal_upload: new Date().toISOString(),
+          uploaded_by: currentUser.username,
+          file_name: file.name,
+          file_size: sizeDisplay,
+          file_type: file.type,
+          file_base64: event.target.result,
+          reply_file_name: '',
+          reply_file_size: '',
+          reply_file_type: '',
+          reply_file_base64: '',
+          reply_message: '',
+          reply_date: '',
+          replied_by: ''
+        };
+        
+        allSoalData.push(formData);
+        saveData();
+        
+        // Sync to Google Sheets in background
+        submitBtn.innerHTML = '<div class="loading-spinner"></div> Menyinkronkan ke Google Sheets...';
+        await syncToGoogleSheets(formData, file);
+        
+        showToast('Soal berhasil diupload! ✅', 'success');
+        
+        document.getElementById('upload-form').reset();
+        document.getElementById('file-info').classList.add('hidden');
+        
+        setTimeout(() => {
+          showSection('manage');
+        }, 1000);
+        
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '📤 Upload Soal';
+      };
+      
+      reader.readAsDataURL(file);
+    });
+
+    // Initialize on page load
+    initGoogleConfig();
+    loadData();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b295d21122b0ddc',t:'MTc2NjUwODY4Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
